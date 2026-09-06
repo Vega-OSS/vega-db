@@ -1,11 +1,11 @@
 # Binaries & Build outputs
 bin/
+/vegaserver
 *.exe
 *.exe;
 *.dll
 *.so
 *.dylib
-vegaserver
 
 # Test artifacts & Coverage
 *.out
