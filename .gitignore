@@ -1,0 +1,28 @@
+# Binaries & Build outputs
+bin/
+*.exe
+*.exe;
+*.dll
+*.so
+*.dylib
+vegaserver
+
+# Test artifacts & Coverage
+*.out
+*.test
+coverage.txt
+
+# Data directories & Storage volumes
+data/
+/data
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Go vendor directory (if used)
+vendor/
