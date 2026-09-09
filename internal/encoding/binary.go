@@ -60,4 +60,23 @@ func PutUint64(buf []byte, v uint64) {
 	binary.BigEndian.PutUint64(buf, v)
 }
 
+// Uint32 decodes a uint32 from buf using big-endian byte order.
+// Returns ErrBufferTooSmall if len(buf) < 4.
+func Uint32(buf []byte) (uint32, error) {
+	if len(buf) < 4 {
+		return 0, ErrBufferTooSmall
+	}
+	return binary.BigEndian.Uint32(buf), nil
+}
+
+// Uint64 decodes a uint64 from buf using big-endian byte order.
+// Returns ErrBufferTooSmall if len(buf) < 8.
+func Uint64(buf []byte) (uint64, error) {
+	if len(buf) < 8 {
+		return 0, ErrBufferTooSmall
+	}
+	return binary.BigEndian.Uint64(buf), nil
+}
+
+
 
