@@ -48,3 +48,16 @@ func UvarintSize(v uint64) int {
 	return i + 1
 }
 
+// PutUint32 encodes a uint32 into buf using big-endian byte order.
+// If len(buf) < 4, PutUint32 panics.
+func PutUint32(buf []byte, v uint32) {
+	binary.BigEndian.PutUint32(buf, v)
+}
+
+// PutUint64 encodes a uint64 into buf using big-endian byte order.
+// If len(buf) < 8, PutUint64 panics.
+func PutUint64(buf []byte, v uint64) {
+	binary.BigEndian.PutUint64(buf, v)
+}
+
+
