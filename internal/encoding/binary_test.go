@@ -36,3 +36,52 @@ func TestPutUvarint(t *testing.T) {
 		})
 	}
 }
+
+func TestUvarintRoundtrip(t *testing.T) {
+	values := []uint64{
+		0, 1, 127, 128, 255, 256, 16383, 16384,
+		math.MaxUint32, math.MaxUint64 - 1, math.MaxUint64,
+	}
+
+	for _, val := range values {
+		buf := make([]byte, 10)
+		nWritten := encoding.PutUvarint(buf, val)
+		decodedVal, nRead, err := encoding.Uvarint(buf[:nWritten])
+		if err != nil {
+			t.Fatalf("Uvarint decoding error for %d: %v", val, err)
+		}
+		if nWritten != nRead {
+			t.Errorf("written len %d != read len %d for %d", nWritten, nRead, val)
+		}
+		if val != decodedVal {
+			t.Errorf("decoded val %d != original val %d", decodedVal, val)
+		}
+	}
+}
+
+func TestUvarintErrors(t *testing.T) {
+	t.Run("empty buffer", func(t *testing.T) {
+		_, _, err := encoding.Uvarint([]byte{})
+		if err != encoding.ErrBufferTooSmall {
+			t.Errorf("expected ErrBufferTooSmall, got %v", err)
+		}
+	})
+
+	t.Run("truncated varint", func(t *testing.T) {
+		buf := make([]byte, 10)
+		_ = encoding.PutUvarint(buf, math.MaxUint64) // requires 10 bytes
+		_, _, err := encoding.Uvarint(buf[:3])       // truncate to 3 bytes
+		if err != encoding.ErrBufferTooSmall {
+			t.Errorf("expected ErrBufferTooSmall, got %v", err)
+		}
+	})
+
+	t.Run("overflow varint", func(t *testing.T) {
+		overflowBuf := []byte{0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01} // 11 bytes all continuation bits set
+		_, _, err := encoding.Uvarint(overflowBuf)
+		if err != encoding.ErrVarintOverflow {
+			t.Errorf("expected ErrVarintOverflow, got %v", err)
+		}
+	})
+}
+
