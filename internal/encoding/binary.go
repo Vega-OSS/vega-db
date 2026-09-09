@@ -2,6 +2,16 @@ package encoding
 
 import (
 	"encoding/binary"
+	"errors"
+)
+
+var (
+	// ErrBufferTooSmall is returned when a buffer does not contain enough bytes to decode a field.
+	ErrBufferTooSmall = errors.New("encoding: buffer too small")
+	// ErrVarintOverflow is returned when a varint value overflows uint64 (more than 10 bytes).
+	ErrVarintOverflow = errors.New("encoding: varint overflows 64-bit integer")
+	// ErrChecksumMismatch is returned when data CRC32 checksum does not match expected checksum.
+	ErrChecksumMismatch = errors.New("encoding: checksum mismatch (corrupted data)")
 )
 
 // PutUvarint encodes a uint64 into buf using variable-length encoding (varint)
@@ -9,6 +19,23 @@ import (
 // If the buffer is too small, PutUvarint panics.
 func PutUvarint(buf []byte, v uint64) int {
 	return binary.PutUvarint(buf, v)
+}
+
+// Uvarint decodes a uint64 from buf using variable-length encoding.
+// It returns the decoded value, the number of bytes read, and an error
+// if the buffer is empty or the varint is malformed/truncated.
+func Uvarint(buf []byte) (uint64, int, error) {
+	if len(buf) == 0 {
+		return 0, 0, ErrBufferTooSmall
+	}
+	val, n := binary.Uvarint(buf)
+	if n == 0 {
+		return 0, 0, ErrBufferTooSmall
+	}
+	if n < 0 {
+		return 0, 0, ErrVarintOverflow
+	}
+	return val, n, nil
 }
 
 // UvarintSize returns the number of bytes needed to encode v as a uvarint.
@@ -20,3 +47,4 @@ func UvarintSize(v uint64) int {
 	}
 	return i + 1
 }
+
