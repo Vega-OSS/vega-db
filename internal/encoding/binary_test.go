@@ -127,4 +127,31 @@ func TestFixedWidthRoundtrip(t *testing.T) {
 	})
 }
 
+func TestChecksum(t *testing.T) {
+	data1 := []byte("hello vega key-value store")
+	data2 := []byte("hello vega key-value store")
+	data3 := []byte("hello vega key-value storE") // 1 character difference
+
+	crc1 := encoding.Checksum(data1)
+	crc2 := encoding.Checksum(data2)
+	crc3 := encoding.Checksum(data3)
+
+	if crc1 != crc2 {
+		t.Errorf("determinism failed: CRC(%s) = %d != %d", data1, crc1, crc2)
+	}
+
+	if crc1 == crc3 {
+		t.Errorf("sensitivity failed: CRC(%s) == CRC(%s) = %d", data1, data3, crc1)
+	}
+
+	if err := encoding.VerifyChecksum(data1, crc1); err != nil {
+		t.Errorf("VerifyChecksum failed for valid data: %v", err)
+	}
+
+	if err := encoding.VerifyChecksum(data1, crc3); err != encoding.ErrChecksumMismatch {
+		t.Errorf("VerifyChecksum expected ErrChecksumMismatch, got %v", err)
+	}
+}
+
+
 
