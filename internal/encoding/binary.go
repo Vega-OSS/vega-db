@@ -3,6 +3,7 @@ package encoding
 import (
 	"encoding/binary"
 	"errors"
+	"hash/crc32"
 )
 
 var (
@@ -77,6 +78,21 @@ func Uint64(buf []byte) (uint64, error) {
 	}
 	return binary.BigEndian.Uint64(buf), nil
 }
+
+// Checksum calculates the CRC32 checksum of data using the IEEE polynomial.
+func Checksum(data []byte) uint32 {
+	return crc32.ChecksumIEEE(data)
+}
+
+// VerifyChecksum verifies that the CRC32 checksum of data matches expected.
+// Returns ErrChecksumMismatch if they do not match.
+func VerifyChecksum(data []byte, expected uint32) error {
+	if Checksum(data) != expected {
+		return ErrChecksumMismatch
+	}
+	return nil
+}
+
 
 
 
