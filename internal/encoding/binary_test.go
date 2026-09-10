@@ -85,3 +85,46 @@ func TestUvarintErrors(t *testing.T) {
 	})
 }
 
+func TestFixedWidthRoundtrip(t *testing.T) {
+	t.Run("uint32", func(t *testing.T) {
+		vals := []uint32{0, 1, 1024, math.MaxUint32 - 1, math.MaxUint32}
+		buf := make([]byte, 4)
+		for _, v := range vals {
+			encoding.PutUint32(buf, v)
+			got, err := encoding.Uint32(buf)
+			if err != nil {
+				t.Fatalf("Uint32(%d) error: %v", v, err)
+			}
+			if got != v {
+				t.Errorf("got uint32 %d, want %d", got, v)
+			}
+		}
+	})
+
+	t.Run("uint64", func(t *testing.T) {
+		vals := []uint64{0, 1, 1024, math.MaxUint64 - 1, math.MaxUint64}
+		buf := make([]byte, 8)
+		for _, v := range vals {
+			encoding.PutUint64(buf, v)
+			got, err := encoding.Uint64(buf)
+			if err != nil {
+				t.Fatalf("Uint64(%d) error: %v", v, err)
+			}
+			if got != v {
+				t.Errorf("got uint64 %d, want %d", got, v)
+			}
+		}
+	})
+
+	t.Run("buffer too small", func(t *testing.T) {
+		shortBuf := []byte{0x01, 0x02}
+		if _, err := encoding.Uint32(shortBuf); err != encoding.ErrBufferTooSmall {
+			t.Errorf("Uint32 short buffer expected ErrBufferTooSmall, got %v", err)
+		}
+		if _, err := encoding.Uint64(shortBuf); err != encoding.ErrBufferTooSmall {
+			t.Errorf("Uint64 short buffer expected ErrBufferTooSmall, got %v", err)
+		}
+	})
+}
+
+
