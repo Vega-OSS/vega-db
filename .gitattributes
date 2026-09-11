@@ -1,0 +1,24 @@
+# Enforce LF line endings for all text files
+* text=auto eol=lf
+
+# Go source
+*.go text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+
+# Protobuf
+*.proto text eol=lf
+
+# Generated code — mark as linguist-generated so GitHub ignores in diffs
+pkg/vegapb/**/*.go linguist-generated=true
+
+# Shell scripts
+*.sh text eol=lf
+
+# Docker
+Dockerfile text eol=lf
+
+# Markdown / YAML
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
