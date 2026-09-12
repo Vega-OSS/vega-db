@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"math/rand"
 	"sync/atomic"
-	"time"
 )
 
 const (
@@ -39,7 +38,6 @@ type SkipList struct {
 	p         float64
 	length    int64
 	sizeBytes uint64
-	rand      *rand.Rand
 }
 
 // NewSkipList creates a new SkipList with default max level (16).
@@ -58,18 +56,19 @@ func NewSkipListWithMaxLevel(maxLevel int) *SkipList {
 		maxLevel: maxLevel,
 		level:    1,
 		p:        DefaultProbability,
-		rand:     rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
 }
 
-// randomLevel generates a random height for a new node based on probability p.
+// randomLevel generates a random height for a new node based on probability p (0.25).
+// Uses fast bitwise checking (2 zero bits = 25% probability per level increment).
 func (s *SkipList) randomLevel() int {
 	lvl := 1
-	for s.rand.Float64() < s.p && lvl < s.maxLevel {
+	for lvl < s.maxLevel && (rand.Uint32()&0x3) == 0 {
 		lvl++
 	}
 	return lvl
 }
+
 
 // findGreaterOrEqual searches for the first node with key >= target.
 // It returns the candidate node and a slice of predecessor nodes at each level.

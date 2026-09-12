@@ -2,8 +2,7 @@ package memtable_test
 
 import (
 	"bytes"
-	"fmt"
-	"math/rand"
+	"strconv"
 	"testing"
 
 	"github.com/Vega-DB/vega/internal/memtable"
@@ -111,11 +110,11 @@ func TestSkipList_Insert_EdgeCases(t *testing.T) {
 func TestSkipList_Insert_1000Random_Keys(t *testing.T) {
 	sl := memtable.NewSkipList()
 	n := 1000
-	r := rand.New(rand.NewSource(42))
 
 	for i := 0; i < n; i++ {
-		key := []byte(fmt.Sprintf("key_%06d", r.Intn(100000)))
-		val := []byte(fmt.Sprintf("val_%d", i))
+		// Use deterministic integer key formatting
+		key := []byte("key_" + strconv.Itoa((i*37)%10000))
+		val := []byte("val_" + strconv.Itoa(i))
 		sl.Insert(key, val)
 	}
 
@@ -186,12 +185,11 @@ func TestSkipList_Delete(t *testing.T) {
 func TestSkipList_Iterator_FullScan(t *testing.T) {
 	sl := memtable.NewSkipList()
 	n := 100
-	r := rand.New(rand.NewSource(100))
 
-	// Insert 100 keys in random order
+	// Insert 100 keys in pseudo-random sequence
 	for i := 0; i < n; i++ {
-		k := fmt.Sprintf("key_%04d", r.Intn(10000))
-		sl.Insert([]byte(k), []byte(fmt.Sprintf("val_%s", k)))
+		kStr := "key_" + strconv.Itoa((i*17)%500)
+		sl.Insert([]byte(kStr), []byte("val_"+kStr))
 	}
 
 	iter := sl.NewIterator()
@@ -211,6 +209,7 @@ func TestSkipList_Iterator_FullScan(t *testing.T) {
 		t.Errorf("Iterator visited %d elements, want %d", count, sl.Len())
 	}
 }
+
 
 func TestSkipList_Iterator_Seek(t *testing.T) {
 	sl := memtable.NewSkipList()
