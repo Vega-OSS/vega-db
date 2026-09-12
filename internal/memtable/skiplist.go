@@ -146,15 +146,41 @@ func (s *SkipList) MaxLevel() int {
 }
 
 // Search looks up a key in the SkipList.
-// Returns the value bytes and true if found, nil and false otherwise.
+// Returns a copy of the value bytes and true if found, nil and false otherwise.
 func (s *SkipList) Search(key []byte) ([]byte, bool) {
+	curr, _ := s.findGreaterOrEqual(key)
+	if curr != nil && bytes.Equal(curr.Key, key) {
+		valCopy := make([]byte, len(curr.Value))
+		copy(valCopy, curr.Value)
+		return valCopy, true
+	}
 	return nil, false
 }
 
 // Delete removes a key and its value from the SkipList.
 // Returns true if the key existed and was deleted, false otherwise.
 func (s *SkipList) Delete(key []byte) bool {
-	return false
+	curr, preds := s.findGreaterOrEqual(key)
+	if curr == nil || !bytes.Equal(curr.Key, key) {
+		return false
+	}
+
+	// Splice out node from all levels it belongs to
+	for i := 0; i < len(curr.forward); i++ {
+		preds[i].forward[i] = curr.forward[i]
+	}
+
+	// Reduce current level if top levels are now empty
+	for s.level > 1 && s.head.forward[s.level-1] == nil {
+		s.level--
+	}
+
+	// Update counters
+	atomic.AddInt64(&s.length, -1)
+	entrySize := uint64(len(curr.Key) + len(curr.Value))
+	atomic.AddUint64(&s.sizeBytes, ^uint64(entrySize-1))
+
+	return true
 }
 
 // Iterator defines the interface for scanning SkipList entries in sorted key order.
@@ -172,26 +198,42 @@ type skipListIterator struct {
 	curr *Node
 }
 
-// NewIterator creates a new Iterator starting at the head sentinel.
+// NewIterator creates a new Iterator over the SkipList.
 func (s *SkipList) NewIterator() Iterator {
 	return &skipListIterator{sl: s, curr: nil}
 }
 
 func (it *skipListIterator) Valid() bool {
-	return false
+	return it.curr != nil
 }
 
-func (it *skipListIterator) Next() {}
+func (it *skipListIterator) Next() {
+	if it.curr != nil {
+		it.curr = it.curr.forward[0]
+	}
+}
 
 func (it *skipListIterator) Key() []byte {
+	if it.curr != nil {
+		return it.curr.Key
+	}
 	return nil
 }
 
 func (it *skipListIterator) Value() []byte {
+	if it.curr != nil {
+		return it.curr.Value
+	}
 	return nil
 }
 
-func (it *skipListIterator) SeekToFirst() {}
+func (it *skipListIterator) SeekToFirst() {
+	it.curr = it.sl.head.forward[0]
+}
 
-func (it *skipListIterator) Seek(key []byte) {}
+func (it *skipListIterator) Seek(key []byte) {
+	curr, _ := it.sl.findGreaterOrEqual(key)
+	it.curr = curr
+}
+
 
