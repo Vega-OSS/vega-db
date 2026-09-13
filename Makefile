@@ -28,7 +28,8 @@ race:
 
 coverage:
 	go test -coverprofile=$(COVERAGE_FILE) -covermode=atomic ./internal/... ./tests/...
-	@go tool cover -func=$(COVERAGE_FILE) | tail -1
+	go tool cover -func=$(COVERAGE_FILE) | tail -1
+
 
 bench:
 	go test -bench=. -benchmem ./tests/bench/...
