@@ -69,7 +69,6 @@ func (s *SkipList) randomLevel() int {
 	return lvl
 }
 
-
 // findGreaterOrEqual searches for the first node with key >= target.
 // It returns the candidate node and a slice of predecessor nodes at each level.
 func (s *SkipList) findGreaterOrEqual(key []byte) (*Node, []*Node) {
@@ -234,5 +233,3 @@ func (it *skipListIterator) Seek(key []byte) {
 	curr, _ := it.sl.findGreaterOrEqual(key)
 	it.curr = curr
 }
-
-

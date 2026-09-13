@@ -9,9 +9,9 @@ import (
 
 func TestPutUvarint(t *testing.T) {
 	tests := []struct {
-		name         string
-		val          uint64
-		expectedLen  int
+		name        string
+		val         uint64
+		expectedLen int
 	}{
 		{"zero", 0, 1},
 		{"one byte max", 127, 1},
@@ -152,6 +152,3 @@ func TestChecksum(t *testing.T) {
 		t.Errorf("VerifyChecksum expected ErrChecksumMismatch, got %v", err)
 	}
 }
-
-
-

@@ -92,7 +92,3 @@ func VerifyChecksum(data []byte, expected uint32) error {
 	}
 	return nil
 }
-
-
-
-

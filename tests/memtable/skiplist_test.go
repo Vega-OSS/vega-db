@@ -210,7 +210,6 @@ func TestSkipList_Iterator_FullScan(t *testing.T) {
 	}
 }
 
-
 func TestSkipList_Iterator_Seek(t *testing.T) {
 	sl := memtable.NewSkipList()
 	sl.Insert([]byte("10"), []byte("v10"))
@@ -246,4 +245,3 @@ func TestSkipList_Iterator_Seek(t *testing.T) {
 		}
 	})
 }
-
