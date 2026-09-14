@@ -55,15 +55,20 @@ func New(expectedItems uint64, fpRate float64) *Filter {
 	}
 }
 
+// splitmix64 mixes a 64-bit value to ensure independent bit avalanche.
+func splitmix64(x uint64) uint64 {
+	x += 0x9e3779b97f4a7c15
+	x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9
+	x = (x ^ (x >> 27)) * 0x94d049bb133111eb
+	return x ^ (x >> 31)
+}
+
 // hashPair computes two independent 64-bit hashes for double hashing.
 func hashPair(key []byte) (uint64, uint64) {
 	h1 := fnv.New64a()
 	_, _ = h1.Write(key)
 	a := h1.Sum64()
-
-	h2 := fnv.New64()
-	_, _ = h2.Write(key)
-	b := h2.Sum64()
+	b := splitmix64(a ^ 0x517cc1b727220a95)
 	if b == 0 {
 		b = 0x9e3779b97f4a7c15
 	}
@@ -94,4 +99,72 @@ func (f *Filter) MayContain(key []byte) bool {
 		}
 	}
 	return true
+}
+
+// Len returns the number of keys added to the filter.
+func (f *Filter) Len() uint64 {
+	return f.n
+}
+
+// BitCount returns the total number of bits in the filter.
+func (f *Filter) BitCount() uint64 {
+	return f.m
+}
+
+// HashCount returns the number of hash probes per key.
+func (f *Filter) HashCount() uint64 {
+	return f.k
+}
+
+// EstimatedFPR returns the estimated false-positive rate given the current item count.
+func (f *Filter) EstimatedFPR() float64 {
+	if f.m == 0 {
+		return 1.0
+	}
+	exp := -float64(f.k*f.n) / float64(f.m)
+	return math.Pow(1.0-math.Exp(exp), float64(f.k))
+}
+
+// Reset clears all bits and resets the inserted item count.
+func (f *Filter) Reset() {
+	for i := range f.bits {
+		f.bits[i] = 0
+	}
+	f.n = 0
+}
+
+// MarshalBinary encodes the filter into a portable byte slice:
+// [m:8][k:8][n:8][bits...]
+func (f *Filter) MarshalBinary() ([]byte, error) {
+	buf := make([]byte, 24+len(f.bits))
+	binary.BigEndian.PutUint64(buf[0:8], f.m)
+	binary.BigEndian.PutUint64(buf[8:16], f.k)
+	binary.BigEndian.PutUint64(buf[16:24], f.n)
+	copy(buf[24:], f.bits)
+	return buf, nil
+}
+
+// UnmarshalBinary decodes a filter from bytes produced by MarshalBinary.
+func UnmarshalBinary(data []byte) (*Filter, error) {
+	if len(data) < 24 {
+		return nil, ErrInvalidFilterData
+	}
+	m := binary.BigEndian.Uint64(data[0:8])
+	k := binary.BigEndian.Uint64(data[8:16])
+	n := binary.BigEndian.Uint64(data[16:24])
+	if m == 0 || k == 0 || m%8 != 0 {
+		return nil, ErrInvalidFilterData
+	}
+	expectedBytes := int(m / 8)
+	if len(data) != 24+expectedBytes {
+		return nil, ErrInvalidFilterData
+	}
+	bits := make([]byte, expectedBytes)
+	copy(bits, data[24:])
+	return &Filter{
+		bits: bits,
+		m:    m,
+		k:    k,
+		n:    n,
+	}, nil
 }
