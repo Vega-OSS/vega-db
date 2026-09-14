@@ -54,3 +54,44 @@ func New(expectedItems uint64, fpRate float64) *Filter {
 		k:    k,
 	}
 }
+
+// hashPair computes two independent 64-bit hashes for double hashing.
+func hashPair(key []byte) (uint64, uint64) {
+	h1 := fnv.New64a()
+	_, _ = h1.Write(key)
+	a := h1.Sum64()
+
+	h2 := fnv.New64()
+	_, _ = h2.Write(key)
+	b := h2.Sum64()
+	if b == 0 {
+		b = 0x9e3779b97f4a7c15
+	}
+	return a, b
+}
+
+// Add inserts key into the Bloom filter.
+func (f *Filter) Add(key []byte) {
+	h1, h2 := hashPair(key)
+	for i := uint64(0); i < f.k; i++ {
+		idx := (h1 + i*h2) % f.m
+		f.bits[idx>>3] |= 1 << (idx & 7)
+	}
+	f.n++
+}
+
+// MayContain reports whether key might be in the set (false positives possible,
+// false negatives impossible).
+func (f *Filter) MayContain(key []byte) bool {
+	if f.m == 0 {
+		return false
+	}
+	h1, h2 := hashPair(key)
+	for i := uint64(0); i < f.k; i++ {
+		idx := (h1 + i*h2) % f.m
+		if (f.bits[idx>>3] & (1 << (idx & 7))) == 0 {
+			return false
+		}
+	}
+	return true
+}
