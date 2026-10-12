@@ -1,0 +1,95 @@
+syntax = "proto3";
+
+package vega.v1;
+
+option go_package = "github.com/Vega-DB/vega/proto/vega/v1;vegav1";
+
+// VegaKVService provides internal gRPC access to the Vega storage engine.
+service VegaKVService {
+  rpc Put(PutRequest) returns (PutResponse);
+  rpc Get(GetRequest) returns (GetResponse);
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
+  rpc Scan(ScanRequest) returns (ScanResponse);
+  rpc Stats(StatsRequest) returns (StatsResponse);
+  rpc TriggerGC(TriggerGCRequest) returns (TriggerGCResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+message PutRequest {
+  bytes key = 1;
+  bytes value = 2;
+}
+
+message PutResponse {
+  uint64 seq_id = 1;
+}
+
+message GetRequest {
+  bytes key = 1;
+}
+
+message GetResponse {
+  bytes value = 1;
+  bool found = 2;
+}
+
+message DeleteRequest {
+  bytes key = 1;
+}
+
+message DeleteResponse {
+  uint64 seq_id = 1;
+}
+
+message ScanRequest {
+  bytes start_key = 1;
+  bytes end_key = 2;
+  uint32 limit = 3;
+}
+
+message KeyValue {
+  bytes key = 1;
+  bytes value = 2;
+}
+
+message ScanResponse {
+  repeated KeyValue items = 1;
+}
+
+message StatsRequest {}
+
+message StatsResponse {
+  string phase = 1;
+  int32 gc_round = 2;
+  bool gc_in_progress = 3;
+  uint64 latest_seq_id = 4;
+  uint64 safe_gc_watermark = 5;
+  int64 active_vlog_bytes = 6;
+  int64 sorted_file_bytes = 7;
+  int32 sorted_sparse_count = 8;
+  uint64 memtable_bytes = 9;
+  int64 memtable_keys = 10;
+  int32 l0_sstables = 11;
+  int32 l1_sstables = 12;
+  int64 total_sst_bytes = 13;
+  uint64 put_count = 14;
+  uint64 get_count = 15;
+  uint64 delete_count = 16;
+  uint64 scan_count = 17;
+  uint64 sorted_cache_hits = 18;
+  uint64 sorted_cache_misses = 19;
+}
+
+message TriggerGCRequest {}
+
+message TriggerGCResponse {
+  bool started = 1;
+  string message = 2;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  string status = 1;
+  string phase = 2;
+}
