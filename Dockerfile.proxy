@@ -1,0 +1,15 @@
+FROM golang:1.22-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/vegaproxy ./cmd/vegaproxy
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates
+WORKDIR /app
+COPY --from=builder /out/vegaproxy /usr/local/bin/vegaproxy
+ENV VEGA_HTTP_ADDR=:8080 \
+    VEGA_GRPC_TARGET=vegaserver:9090
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/vegaproxy"]
