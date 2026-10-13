@@ -1,0 +1,19 @@
+FROM golang:1.22-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/vegaserver ./cmd/vegaserver
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates
+WORKDIR /app
+COPY --from=builder /out/vegaserver /usr/local/bin/vegaserver
+RUN mkdir -p /data
+ENV VEGA_GRPC_ADDR=:9090 \
+    VEGA_DATA_DIR=/data \
+    VEGA_GC_THRESHOLD_BYTES=1048576 \
+    VEGA_INLINE_THRESHOLD=256
+VOLUME ["/data"]
+EXPOSE 9090
+ENTRYPOINT ["/usr/local/bin/vegaserver"]
