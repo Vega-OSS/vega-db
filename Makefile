@@ -2,6 +2,7 @@
 
 BIN_DIR := bin
 SERVER_BIN := $(BIN_DIR)/vegaserver
+PROXY_BIN := $(BIN_DIR)/vegaproxy
 COVERAGE_FILE := coverage.out
 
 all: build
@@ -11,6 +12,7 @@ all: build
 build:
 	@mkdir -p $(BIN_DIR)
 	go build -o $(SERVER_BIN) ./cmd/vegaserver
+	go build -o $(PROXY_BIN) ./cmd/vegaproxy
 
 clean:
 	rm -rf $(BIN_DIR) $(COVERAGE_FILE)
@@ -58,7 +60,8 @@ proto:
 ## —— Docker —————————————————————————————————————————————
 
 docker-build:
-	docker build -t vega:latest .
+	docker build -f Dockerfile.server -t vega-server:latest .
+	docker build -f Dockerfile.proxy -t vega-proxy:latest .
 
 docker-up:
 	docker-compose up -d
