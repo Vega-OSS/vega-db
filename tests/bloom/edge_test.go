@@ -7,3 +7,23 @@ import (
 
 	"github.com/Vega-DB/vega/internal/bloom"
 )
+
+func TestBloomEdgeCase_01(t *testing.T) {
+	f := bloom.New(50, 0.01)
+	for j := 0; j < 10; j++ {
+		k := []byte(fmt.Sprintf("edge-1-%d", j))
+		f.Add(k)
+		if !f.MayContain(k) {
+			t.Fatalf("false negative for %s", k)
+		}
+	}
+	raw, err := f.MarshalBinary()
+	if err != nil {
+		t.Fatalf("marshal error: %v", err)
+	}
+	f2, err := bloom.UnmarshalBinary(raw)
+	if err != nil || f2.Len() != uint64(10) {
+		t.Fatalf("unmarshal mismatch: %v", err)
+	}
+	_ = bytes.Equal(raw, raw)
+}
