@@ -367,3 +367,23 @@ func TestBloomEdgeCase_18(t *testing.T) {
 	}
 	_ = bytes.Equal(raw, raw)
 }
+
+func TestBloomEdgeCase_19(t *testing.T) {
+	f := bloom.New(950, 0.01)
+	for j := 0; j < 190; j++ {
+		k := []byte(fmt.Sprintf("edge-19-%d", j))
+		f.Add(k)
+		if !f.MayContain(k) {
+			t.Fatalf("false negative for %s", k)
+		}
+	}
+	raw, err := f.MarshalBinary()
+	if err != nil {
+		t.Fatalf("marshal error: %v", err)
+	}
+	f2, err := bloom.UnmarshalBinary(raw)
+	if err != nil || f2.Len() != uint64(190) {
+		t.Fatalf("unmarshal mismatch: %v", err)
+	}
+	_ = bytes.Equal(raw, raw)
+}
