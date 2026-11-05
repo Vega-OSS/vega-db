@@ -439,3 +439,27 @@ func TestWALEdgeCase_18(t *testing.T) {
 		t.Fatalf("replay got %d err=%v", len(recs), err)
 	}
 }
+
+func TestWALEdgeCase_19(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "edge.wal")
+	w, err := wal.Open(p, wal.SyncNever)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	for j := uint64(1); j <= 21; j++ {
+		if err := w.Append(wal.Record{
+			SeqID: j,
+			Type:  wal.RecordPut,
+			Key:   []byte(fmt.Sprintf("wk-19-%d", j)),
+			Value: []byte("val"),
+		}); err != nil {
+			t.Fatalf("append: %v", err)
+		}
+	}
+	_ = w.Sync()
+	_ = w.Close()
+	recs, err := wal.Replay(p)
+	if err != nil || len(recs) != 21 {
+		t.Fatalf("replay got %d err=%v", len(recs), err)
+	}
+}
