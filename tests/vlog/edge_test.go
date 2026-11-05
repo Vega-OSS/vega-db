@@ -8,3 +8,21 @@ import (
 
 	"github.com/Vega-DB/vega/internal/vlog"
 )
+
+func TestValueLogEdgeCase_01(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "edge.vlog")
+	vl, err := vlog.Open(p, uint64(1), false)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer vl.Close()
+	payload := bytes.Repeat([]byte{byte('a' + 1%26)}, 32)
+	ptr, err := vl.Append(uint64(1), vlog.FlagPut, []byte(fmt.Sprintf("vk-%d", 1)), payload)
+	if err != nil {
+		t.Fatalf("append: %v", err)
+	}
+	rec, err := vl.ReadAt(ptr.Offset, ptr.Size)
+	if err != nil || !bytes.Equal(rec.Value, payload) {
+		t.Fatalf("readAt mismatch: %v", err)
+	}
+}
