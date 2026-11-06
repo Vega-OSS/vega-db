@@ -62,3 +62,21 @@ func TestValueLogEdgeCase_03(t *testing.T) {
 		t.Fatalf("readAt mismatch: %v", err)
 	}
 }
+
+func TestValueLogEdgeCase_04(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "edge.vlog")
+	vl, err := vlog.Open(p, uint64(4), false)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer vl.Close()
+	payload := bytes.Repeat([]byte{byte('a' + 4%26)}, 128)
+	ptr, err := vl.Append(uint64(4), vlog.FlagPut, []byte(fmt.Sprintf("vk-%d", 4)), payload)
+	if err != nil {
+		t.Fatalf("append: %v", err)
+	}
+	rec, err := vl.ReadAt(ptr.Offset, ptr.Size)
+	if err != nil || !bytes.Equal(rec.Value, payload) {
+		t.Fatalf("readAt mismatch: %v", err)
+	}
+}
