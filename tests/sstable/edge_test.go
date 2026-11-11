@@ -216,3 +216,29 @@ func TestSSTableEdgeCase_08(t *testing.T) {
 		t.Fatalf("Get failed: ok=%v err=%v", ok, err)
 	}
 }
+
+func TestSSTableEdgeCase_09(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "edge.sst")
+	b, err := sstable.NewBuilder(p, 90, 0.01)
+	if err != nil {
+		t.Fatalf("NewBuilder: %v", err)
+	}
+	for j := 0; j < 45; j++ {
+		k := []byte(fmt.Sprintf("sk-%04d-%04d", 9, j))
+		v := bytes.Repeat([]byte("v"), 48)
+		if err := b.Add(k, v); err != nil {
+			t.Fatalf("Add: %v", err)
+		}
+	}
+	if err := b.Finish(); err != nil {
+		t.Fatalf("Finish: %v", err)
+	}
+	tbl, err := sstable.Open(p)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer tbl.Close()
+	if _, ok, err := tbl.Get([]byte(fmt.Sprintf("sk-%04d-0000", 9))); err != nil || !ok {
+		t.Fatalf("Get failed: ok=%v err=%v", ok, err)
+	}
+}
