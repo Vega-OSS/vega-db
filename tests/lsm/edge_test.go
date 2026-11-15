@@ -126,3 +126,23 @@ func TestLSMEdgeCase_06(t *testing.T) {
 		t.Fatalf("Get failed: ok=%v err=%v", ok, err)
 	}
 }
+
+func TestLSMEdgeCase_07(t *testing.T) {
+	tr, err := lsm.Open(lsm.Options{Dir: t.TempDir(), MemTableSize: 1024, L0CompactionTrigger: 2})
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer tr.Close()
+	for j := 1; j <= 12; j++ {
+		k := []byte(fmt.Sprintf("lk-%04d", j))
+		if err := tr.PutInline(uint64(j), k, []byte("inline")); err != nil {
+			t.Fatalf("PutInline: %v", err)
+		}
+	}
+	if err := tr.Flush(); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
+	if _, ok, err := tr.Get([]byte("lk-0001")); err != nil || !ok {
+		t.Fatalf("Get failed: ok=%v err=%v", ok, err)
+	}
+}
