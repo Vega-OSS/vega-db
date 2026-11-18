@@ -7,3 +7,23 @@ import (
 
 	"github.com/Vega-DB/vega/internal/gc"
 )
+
+func TestGCEdgeCase_01(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "s.vlog")
+	w, err := gc.NewSortedWriter(p, 256, 2048, 32)
+	if err != nil {
+		t.Fatalf("NewSortedWriter: %v", err)
+	}
+	for j := 0; j < 6; j++ {
+		if err := w.Write(uint64(j+1), []byte(fmt.Sprintf("gk-%04d", j)), []byte("small-val")); err != nil {
+			t.Fatalf("Write: %v", err)
+		}
+	}
+	sf, err := w.Finish()
+	if err != nil {
+		t.Fatalf("Finish: %v", err)
+	}
+	if val, ok, err := sf.Get([]byte("gk-0000")); err != nil || !ok || string(val) != "small-val" {
+		t.Fatalf("Get failed: ok=%v err=%v", ok, err)
+	}
+}
