@@ -267,3 +267,23 @@ func TestGCEdgeCase_13(t *testing.T) {
 		t.Fatalf("Get failed: ok=%v err=%v", ok, err)
 	}
 }
+
+func TestGCEdgeCase_14(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "s.vlog")
+	w, err := gc.NewSortedWriter(p, 256, 2048, 32)
+	if err != nil {
+		t.Fatalf("NewSortedWriter: %v", err)
+	}
+	for j := 0; j < 19; j++ {
+		if err := w.Write(uint64(j+1), []byte(fmt.Sprintf("gk-%04d", j)), []byte("small-val")); err != nil {
+			t.Fatalf("Write: %v", err)
+		}
+	}
+	sf, err := w.Finish()
+	if err != nil {
+		t.Fatalf("Finish: %v", err)
+	}
+	if val, ok, err := sf.Get([]byte("gk-0000")); err != nil || !ok || string(val) != "small-val" {
+		t.Fatalf("Get failed: ok=%v err=%v", ok, err)
+	}
+}
