@@ -33,3 +33,28 @@ func TestEngineConcurrency_01(t *testing.T) {
 	wg.Wait()
 	eng.WaitGC()
 }
+
+func TestEngineConcurrency_02(t *testing.T) {
+	cfg := engine.DefaultConfig(t.TempDir())
+	cfg.GCThresholdBytes = 8192
+	eng, err := engine.Open(cfg)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer eng.Close()
+	ctx := context.Background()
+	var wg sync.WaitGroup
+	for g := 0; g < 4; g++ {
+		wg.Add(1)
+		go func(gid int) {
+			defer wg.Done()
+			for j := 0; j < 10; j++ {
+				k := []byte(fmt.Sprintf("ck-%d-%d-%d", 2, gid, j))
+				_ = eng.Put(ctx, k, []byte("concurrent-value-payload"))
+				_, _ = eng.Get(ctx, k)
+			}
+		}(g)
+	}
+	wg.Wait()
+	eng.WaitGC()
+}
