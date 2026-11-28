@@ -357,3 +357,28 @@ func TestEngineCrashRecovery_14(t *testing.T) {
 		t.Fatalf("Get after reopen: val=%q err=%v", val, err)
 	}
 }
+
+func TestEngineCrashRecovery_15(t *testing.T) {
+	dir := t.TempDir()
+	cfg := engine.DefaultConfig(dir)
+	cfg.GCThresholdBytes = 4096
+	eng, err := engine.Open(cfg)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	ctx := context.Background()
+	for j := 0; j < 20; j++ {
+		_ = eng.Put(ctx, []byte(fmt.Sprintf("rk-%03d", j)), []byte("recoverable-payload"))
+	}
+	eng.WaitGC()
+	_ = eng.Close()
+
+	eng2, err := engine.Open(cfg)
+	if err != nil {
+		t.Fatalf("Reopen: %v", err)
+	}
+	defer eng2.Close()
+	if val, err := eng2.Get(ctx, []byte("rk-000")); err != nil || string(val) != "recoverable-payload" {
+		t.Fatalf("Get after reopen: val=%q err=%v", val, err)
+	}
+}
