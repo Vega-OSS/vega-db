@@ -74,3 +74,35 @@ func TestServerRPCEdge_02(t *testing.T) {
 		t.Fatalf("expected not found after delete: found=%v err=%v", found, err)
 	}
 }
+
+func TestServerRPCEdge_03(t *testing.T) {
+	eng, err := engine.Open(engine.DefaultConfig(t.TempDir()))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer eng.Close()
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("Listen: %v", err)
+	}
+	gs := server.NewGRPCServer(eng)
+	go func() { _ = gs.Serve(lis) }()
+	defer gs.GracefulStop()
+
+	cli, err := client.Connect(lis.Addr().String())
+	if err != nil {
+		t.Fatalf("Connect: %v", err)
+	}
+	defer cli.Close()
+	ctx := context.Background()
+	k := []byte(fmt.Sprintf("rpc-3"))
+	if _, err := cli.Put(ctx, k, []byte("v")); err != nil {
+		t.Fatalf("Put: %v", err)
+	}
+	if _, err := cli.Delete(ctx, k); err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+	if _, found, err := cli.Get(ctx, k); err != nil || found {
+		t.Fatalf("expected not found after delete: found=%v err=%v", found, err)
+	}
+}
