@@ -8,3 +8,19 @@ import (
 
 	"github.com/Vega-DB/vega/internal/engine"
 )
+
+func BenchmarkEnginePut_64B(b *testing.B) {
+	cfg := engine.DefaultConfig(b.TempDir())
+	cfg.GCThresholdBytes = 64 * 1024 * 1024
+	eng, err := engine.Open(cfg)
+	if err != nil {
+		b.Fatalf("Open: %v", err)
+	}
+	defer eng.Close()
+	ctx := context.Background()
+	val := bytes.Repeat([]byte("x"), 64)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = eng.Put(ctx, []byte(fmt.Sprintf("bk-%08d", i)), val)
+	}
+}
