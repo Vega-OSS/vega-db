@@ -72,3 +72,19 @@ func BenchmarkEnginePut_4096B(b *testing.B) {
 		_ = eng.Put(ctx, []byte(fmt.Sprintf("bk-%08d", i)), val)
 	}
 }
+
+func BenchmarkEnginePut_16384B(b *testing.B) {
+	cfg := engine.DefaultConfig(b.TempDir())
+	cfg.GCThresholdBytes = 64 * 1024 * 1024
+	eng, err := engine.Open(cfg)
+	if err != nil {
+		b.Fatalf("Open: %v", err)
+	}
+	defer eng.Close()
+	ctx := context.Background()
+	val := bytes.Repeat([]byte("x"), 16384)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = eng.Put(ctx, []byte(fmt.Sprintf("bk-%08d", i)), val)
+	}
+}
