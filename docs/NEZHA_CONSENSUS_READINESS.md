@@ -8,3 +8,6 @@ GC only compacts ValueLog segments with `MaxSeqID <= SafeGCWatermark`.
 
 On leader deposition, `Engine.RollbackTo(commitPoint)` truncates uncommitted ValueLog records.
 
+## 3. Follower Execution Model
+
+Followers persist logs and checkpoint at `commit-point` without hot-path execution.
