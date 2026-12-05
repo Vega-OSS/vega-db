@@ -49,17 +49,17 @@ type Stats struct {
 
 // LSM is a thread-safe Log-Structured Merge-tree index.
 type LSM struct {
-	mu          sync.RWMutex
-	opts        Options
-	active      *memtable.SkipList
-	imm         []*memtable.SkipList
-	walFile     *wal.WAL
-	walSeq      uint64
-	nextSSTID   atomic.Uint64
-	l0          []*sstable.Table // newest last
-	l1          []*sstable.Table // non-overlapping sorted tables
-	maxSeqID    uint64
-	closed      bool
+	mu        sync.RWMutex
+	opts      Options
+	active    *memtable.SkipList
+	imm       []*memtable.SkipList
+	walFile   *wal.WAL
+	walSeq    uint64
+	nextSSTID atomic.Uint64
+	l0        []*sstable.Table // newest last
+	l1        []*sstable.Table // non-overlapping sorted tables
+	maxSeqID  uint64
+	closed    bool
 }
 
 // Open opens or recovers an LSM instance in opts.Dir.
