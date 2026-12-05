@@ -72,7 +72,9 @@ func (p *Proxy) Handler() http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 
-	return otelhttp.NewHandler(cors, "vega-rest-proxy")
+	return otelhttp.NewHandler(cors, "vega-rest-proxy", otelhttp.WithFilter(func(r *http.Request) bool {
+		return r.URL.Path != "/api/v1/stats" && r.URL.Path != "/healthz"
+	}))
 }
 
 func (p *Proxy) handleHealth(w http.ResponseWriter, r *http.Request) {
