@@ -10,3 +10,12 @@
 - `TriggerGC() -> TriggerGCResponse`
 - `Health() -> HealthResponse`
 
+## REST Proxy Sidecar (`vegaproxy`)
+
+- `PUT /api/v1/kv/{key}`
+- `GET /api/v1/kv/{key}`
+- `DELETE /api/v1/kv/{key}`
+- `GET /api/v1/scan?start=...&end=...&limit=...`
+- `GET /api/v1/stats`
+- `POST /api/v1/gc`
+- `GET /healthz`
